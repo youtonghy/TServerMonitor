@@ -12,7 +12,7 @@ import { PageHeader, Panel, Section, errorMessage, useNow } from "@/components/p
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { navigate } from "@/lib/router";
 import styles from "./pages.module.css";
-import local from "./settings.module.css";
+import { ItemActions } from "@/components/item-list";
 
 const toError = (e: unknown) => errorMessage(e instanceof Error ? e : new Error(String(e)));
 
@@ -136,7 +136,7 @@ export default function PackagesPage() {
         title={r ? `待更新 ${r.packages.length} 个${security ? `，其中安全更新 ${security} 个` : ""}` : "待更新"}
         description={r?.checked_at ? `${r.managers.join(" / ") || "未检测到包管理器"} · 检查于 ${formatRelative(r.checked_at, now)}` : "首次检查在启动后约 90 秒进行"}
         actions={canApply && (
-          <div className={local.rowActions}>
+          <ItemActions>
             <Button size="sm" variant="secondary" disabled={running} onClick={() => start("refresh")}>刷新索引</Button>
             <Button
               size="sm"
@@ -148,7 +148,7 @@ export default function PackagesPage() {
             </Button>
             <Button size="sm" variant="secondary" disabled={running || security === 0} onClick={() => start("upgrade_security")}>安装安全更新</Button>
             <Button size="sm" variant="danger" disabled={running || (r?.packages.length ?? 0) === 0} onClick={() => start("upgrade_all")}>全部升级</Button>
-          </div>
+          </ItemActions>
         )}
         query={report}
         flush

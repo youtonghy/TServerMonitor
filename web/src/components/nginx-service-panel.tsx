@@ -16,9 +16,9 @@ import { can, type useOpsAction } from "@/components/ops";
 import { Facts, QueryView, Section, useNow } from "@/components/panel";
 import { formatDuration } from "@/lib/format";
 import pageStyles from "@/pages/pages.module.css";
-import local from "@/pages/settings.module.css";
 import opsStyles from "./ops.module.css";
 import styles from "./nginx-site.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const RUNTIME_LABEL: Record<NginxStatus["runtime"], string> = { host: "系统包", docker: "Docker 容器", none: "未安装" };
 const CHANNEL_LABEL: Record<NginxVersion["channel"], string> = { stable: "稳定版", mainline: "主线版" };
@@ -374,26 +374,23 @@ function VersionsBody({ status, busy, onPick, onRollback }: Omit<VersionsDialogP
       )}
       <QueryView query={versions} skeletonLines={5} errorTitle="无法读取版本列表">
         {d => (
-          <ul className={`${pageStyles.list} ${styles.versionList}`}>
+          <ItemList className={styles.versionList}>
             {d.data.versions.map(v => {
               const current = v.version === status.version;
               return (
-                <li key={v.version} className={local.providerRow}>
-                  <div className={local.providerMain}>
-                    <span className={pageStyles.row}>
-                      <code className={pageStyles.code}>{v.version}</code>
-                      <Badge size="sm" tone={v.channel === "stable" ? "neutral" : "info"} outline>{CHANNEL_LABEL[v.channel]}</Badge>
-                      {v.latest && <Badge size="sm" tone="info">最新</Badge>}
-                      {current && <Badge size="sm" tone="success" dot>当前</Badge>}
-                    </span>
-                  </div>
-                  <div className={local.rowActions}>
-                    <Button size="sm" variant="ghost" disabled={current || busy} onClick={() => onPick(v.version)}>{current ? "使用中" : "切换"}</Button>
-                  </div>
-                </li>
+                <ItemRow
+                  key={v.version}
+                  title={<>
+                    <code className={pageStyles.code}>{v.version}</code>
+                    <Badge size="sm" tone={v.channel === "stable" ? "neutral" : "info"} outline>{CHANNEL_LABEL[v.channel]}</Badge>
+                    {v.latest && <Badge size="sm" tone="info">最新</Badge>}
+                    {current && <Badge size="sm" tone="success" dot>当前</Badge>}
+                  </>}
+                  actions={<Button size="sm" variant="ghost" disabled={current || busy} onClick={() => onPick(v.version)}>{current ? "使用中" : "切换"}</Button>}
+                />
               );
             })}
-          </ul>
+          </ItemList>
         )}
       </QueryView>
     </div>

@@ -16,6 +16,7 @@ import { Facts, PageHeader, Panel, Section } from "@/components/panel";
 import opsStyles from "@/components/ops.module.css";
 import styles from "./pages.module.css";
 import local from "./settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const ACTION_LABEL: Record<string, string> = { allow: "放行", limit: "限速放行", deny: "拒绝", reject: "拒绝并回应", drop: "丢弃", accept: "放行", rich: "富规则" };
 const ACTION_TONE: Record<string, "success" | "danger" | "warning" | "neutral"> = { allow: "success", accept: "success", limit: "warning", deny: "danger", reject: "danger", drop: "danger" };
@@ -95,17 +96,16 @@ export default function FirewallPage() {
 
       {suspicious.length > 0 && (
         <Panel title="可疑来源" description="最近一小时访问日志中扫描敏感路径或大量 4xx 的地址">
-          <ul className={styles.list}>
+          <ItemList>
             {suspicious.map(s => (
-              <li key={s.ip} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <code className={styles.code}>{s.ip}</code>
-                  <span className={`${styles.small} ${styles.muted}`}>{s.requests} 个请求 · {s.s4xx ?? 0} 个 4xx · {s.scan ?? 0} 次扫描路径{(s.inject ?? 0) > 0 ? ` · ${s.inject} 次注入载荷` : ""}</span>
-                </div>
-                {allowAdd && <Button size="sm" variant="secondary" onClick={() => setAdding({ action: "deny", port: "1-65535", proto: "tcp", from: s.ip })}>封禁</Button>}
-              </li>
+              <ItemRow
+                key={s.ip}
+                title={<code className={styles.code}>{s.ip}</code>}
+                description={`${s.requests} 个请求 · ${s.s4xx ?? 0} 个 4xx · ${s.scan ?? 0} 次扫描路径${(s.inject ?? 0) > 0 ? ` · ${s.inject} 次注入载荷` : ""}`}
+                actions={allowAdd && <Button size="sm" variant="secondary" onClick={() => setAdding({ action: "deny", port: "1-65535", proto: "tcp", from: s.ip })}>封禁</Button>}
+              />
             ))}
-          </ul>
+          </ItemList>
         </Panel>
       )}
 

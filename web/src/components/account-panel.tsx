@@ -16,6 +16,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { Panel, Section, errorMessage, useNow } from "./panel";
 import styles from "@/pages/pages.module.css";
 import local from "@/pages/settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const toError = (e: unknown) => errorMessage(e instanceof Error ? e : new Error(String(e)));
 const SCOPE_LABEL = { read: "只读", ops: "运维" } as const;
@@ -65,35 +66,33 @@ export function AccountPanel() {
         query={users}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.map(u => (
-              <li key={u.id} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <span className={styles.row}><span className={styles.strong}>{u.username}</span>{u.id === user?.id && <Badge size="sm" tone="info">当前账号</Badge>}</span>
-                  <span className={`${styles.small} ${styles.muted}`}>创建于 {formatDateTime(u.created_at)} · {u.last_login_at ? `最近登录 ${formatRelative(u.last_login_at, now)}` : "从未登录"}</span>
-                </div>
-                {u.id !== user?.id && d.length > 1 && (
+              <ItemRow
+                key={u.id}
+                title={<>{u.username}{u.id === user?.id && <Badge size="sm" tone="info">当前账号</Badge>}</>}
+                description={`创建于 ${formatDateTime(u.created_at)} · ${u.last_login_at ? `最近登录 ${formatRelative(u.last_login_at, now)}` : "从未登录"}`}
+                actions={u.id !== user?.id && d.length > 1 && (
                   <Button size="sm" variant="ghost" onClick={() => setConfirm({ title: `删除管理员 ${u.username}？`, description: "该账号的所有登录会立即失效。", requireText: u.username, run: () => act(() => api.deleteUser(u.id), `已删除 ${u.username}`, users.reload) })}>删除</Button>
                 )}
-              </li>
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
 
       <Section title="登录会话" description="当前账号在各设备上的登录；超过 12 小时未使用会自动退出" query={sessions}>
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.map(s => (
-              <li key={s.id} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <span className={styles.row}><span className={styles.strong}>{browser(s.user_agent)}</span>{s.current && <Badge size="sm" tone="success">此设备</Badge>}</span>
-                  <span className={`${styles.small} ${styles.muted}`}>{s.remote ?? "未知地址"} · 登录于 {formatDateTime(s.created_at)} · 最近活动 {formatRelative(s.last_seen, now)}</span>
-                </div>
-                {!s.current && <Button size="sm" variant="ghost" onClick={() => act(() => api.revokeSession(s.id), "已让该设备退出登录", sessions.reload)}>退出</Button>}
-              </li>
+              <ItemRow
+                key={s.id}
+                title={<>{browser(s.user_agent)}{s.current && <Badge size="sm" tone="success">此设备</Badge>}</>}
+                description={`${s.remote ?? "未知地址"} · 登录于 ${formatDateTime(s.created_at)} · 最近活动 ${formatRelative(s.last_seen, now)}`}
+                actions={!s.current && <Button size="sm" variant="ghost" onClick={() => act(() => api.revokeSession(s.id), "已让该设备退出登录", sessions.reload)}>退出</Button>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
 
@@ -106,28 +105,27 @@ export function AccountPanel() {
         empty={{ title: "还没有 API 令牌", description: "接入 MCP 客户端前先创建一个只读令牌。" }}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.map(t => {
               const expired = t.expires_at !== null && t.expires_at < now;
               const inactive = t.revoked_at !== null || expired;
               return (
-                <li key={t.id} className={local.providerRow}>
-                  <div className={local.providerMain}>
-                    <span className={styles.row}>
-                      <span className={styles.strong}>{t.name}</span>
-                      <Badge size="sm" tone={t.scope === "ops" ? "warning" : "neutral"}>{SCOPE_LABEL[t.scope]}</Badge>
-                      {t.revoked_at !== null && <Badge size="sm" tone="danger">已吊销</Badge>}
-                      {expired && t.revoked_at === null && <Badge size="sm" tone="neutral">已过期</Badge>}
-                    </span>
-                    <span className={`${styles.small} ${styles.muted}`}>
-                      <code className={styles.code}>{t.prefix}…</code> · 创建于 {formatDateTime(t.created_at)} · {t.expires_at ? `到期 ${formatDateTime(t.expires_at)}` : "永不过期"} · {t.last_used_at ? `最近使用 ${formatRelative(t.last_used_at, now)}` : "从未使用"}
-                    </span>
-                  </div>
-                  {!inactive && <Button size="sm" variant="ghost" onClick={() => setConfirm({ title: `吊销令牌 ${t.name}？`, description: "使用它的客户端会立即失去访问权限。", run: () => act(() => api.revokeToken(t.id), `已吊销 ${t.name}`, tokens.reload) })}>吊销</Button>}
-                </li>
+                <ItemRow
+                  key={t.id}
+                  title={<>
+                    {t.name}
+                    <Badge size="sm" tone={t.scope === "ops" ? "warning" : "neutral"}>{SCOPE_LABEL[t.scope]}</Badge>
+                    {t.revoked_at !== null && <Badge size="sm" tone="danger">已吊销</Badge>}
+                    {expired && t.revoked_at === null && <Badge size="sm" tone="neutral">已过期</Badge>}
+                  </>}
+                  description={<>
+                    <code className={styles.code}>{t.prefix}…</code> · 创建于 {formatDateTime(t.created_at)} · {t.expires_at ? `到期 ${formatDateTime(t.expires_at)}` : "永不过期"} · {t.last_used_at ? `最近使用 ${formatRelative(t.last_used_at, now)}` : "从未使用"}
+                  </>}
+                  actions={!inactive && <Button size="sm" variant="ghost" onClick={() => setConfirm({ title: `吊销令牌 ${t.name}？`, description: "使用它的客户端会立即失去访问权限。", run: () => act(() => api.revokeToken(t.id), `已吊销 ${t.name}`, tokens.reload) })}>吊销</Button>}
+                />
               );
             })}
-          </ul>
+          </ItemList>
         )}
       </Section>
 

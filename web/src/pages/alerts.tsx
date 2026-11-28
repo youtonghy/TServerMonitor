@@ -14,6 +14,7 @@ import { alertSourceLabel, lookup, severityLabel, severityTone } from "@/lib/lab
 import { Link, navigate } from "@/lib/router";
 import styles from "./pages.module.css";
 import local from "./settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const STATUS = [
   { value: "open", label: "未处理" },
@@ -94,40 +95,38 @@ export default function AlertsPage() {
         empty={{ title: "没有告警", description: status === "open" ? "当前没有未处理的告警。" : "还没有任何告警记录。" }}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {visible(d).map(a => {
               const silenced = a.silenced_until !== null && a.silenced_until > now;
               return (
-                <li key={a.id} className={local.providerRow}>
-                  <div className={local.providerMain}>
-                    <div className={styles.row}>
-                      <Badge size="sm" tone={severityTone[a.severity]} dot>{severityLabel[a.severity]}</Badge>
-                      <p className={styles.itemTitle}>#{a.id} {a.title}</p>
-                    </div>
-                    <p className={styles.textSecondary}>{a.summary}</p>
-                    {a.suggestion && <p className={styles.textSecondary}>建议：{a.suggestion}</p>}
-                    <div className={local.badges}>
-                      <Badge size="sm">{lookup(alertSourceLabel, a.source)}</Badge>
-                      {a.status === "resolved" && <Badge size="sm" tone="success">已恢复</Badge>}
-                      {a.acked_at && <Badge size="sm" tone="info">已确认</Badge>}
-                      {silenced && <Badge size="sm" tone="warning">静默至 {formatDateTime(a.silenced_until!)}</Badge>}
-                      <span className={`${styles.muted} ${styles.small}`}>
-                        首次 {formatRelative(a.created_at, now)} · 最近 {formatRelative(a.last_seen, now)} · 共 {a.count} 次{a.notified ? " · 已通知" : ""}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={local.rowActions}>
+                <ItemRow
+                  key={a.id}
+                  title={<>
+                    <Badge size="sm" tone={severityTone[a.severity]} dot>{severityLabel[a.severity]}</Badge>
+                    #{a.id} {a.title}
+                  </>}
+                  description={a.summary}
+                  badges={<>
+                    <Badge size="sm">{lookup(alertSourceLabel, a.source)}</Badge>
+                    {a.status === "resolved" && <Badge size="sm" tone="success">已恢复</Badge>}
+                    {a.acked_at && <Badge size="sm" tone="info">已确认</Badge>}
+                    {silenced && <Badge size="sm" tone="warning">静默至 {formatDateTime(a.silenced_until!)}</Badge>}
+                  </>}
+                  meta={`首次 ${formatRelative(a.created_at, now)} · 最近 ${formatRelative(a.last_seen, now)} · 共 ${a.count} 次${a.notified ? " · 已通知" : ""}`}
+                  actions={<>
                     {a.status === "open" && !a.acked_at && <Button size="sm" variant="secondary" onClick={() => run(() => api.ackAlert(a.id))}>确认</Button>}
                     {a.status === "open" && (silenced
                       ? <Button size="sm" variant="ghost" onClick={() => run(() => api.silenceAlert(a.id, 0))}>取消静默</Button>
                       : <div className={local.inlineSelect}><Select label="静默" options={SILENCE} placeholder="静默…" value="" onValueChange={v => run(() => api.silenceAlert(a.id, Number(v)))} /></div>)}
                     {a.status === "open" && <Button size="sm" variant="ghost" onClick={() => run(() => api.closeAlert(a.id))}>关闭</Button>}
                     <Button size="sm" variant="ghost" onClick={() => ask(a)}>问 Agent</Button>
-                  </div>
-                </li>
+                  </>}
+                >
+                  {a.suggestion && <p className={styles.textSecondary}>建议：{a.suggestion}</p>}
+                </ItemRow>
               );
             })}
-          </ul>
+          </ItemList>
         )}
       </Section>
     </>

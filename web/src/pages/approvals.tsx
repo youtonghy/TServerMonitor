@@ -10,6 +10,7 @@ import { useQuery } from "@/api/useQuery";
 import { ChangeRequestCard } from "@/components/change-requests";
 import { PageHeader, Panel, Section, errorMessage } from "@/components/panel";
 import styles from "./pages.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 type Tab = "open" | "all" | "policy";
 const TABS: { value: Tab; label: string }[] = [
@@ -85,31 +86,28 @@ function PolicyPanel() {
           <div className={styles.stack}>
             {(["host", "panel"] as const).map(kind => (
               <Panel key={kind} title={KIND_TITLE[kind]}>
-                <ul className={styles.list}>
+                <ItemList>
                   {data.filter(p => p.kind === kind).map(p => (
-                    <li key={p.action}>
-                      <div className={styles.between}>
-                        <div>
-                          <p className={styles.itemTitle}>{p.label}</p>
-                          <p className={styles.textSecondary}>
-                            <code className={styles.code}>{p.action}</code>
-                            {p.mode !== p.default && <> · 已修改（默认{p.default === "approve" ? "需批准" : "自动放行"}）</>}
-                            {!p.agent && <> · 仅外部 Agent</>}
-                          </p>
-                        </div>
-                        <span className={styles.row}>
-                          {p.mode === "auto" && <Badge size="sm" tone="warning">自动放行</Badge>}
-                          <Switch
-                            label="需人工批准"
-                            checked={p.mode === "approve"}
-                            disabled={busy === p.action}
-                            onCheckedChange={v => void toggle(p, v)}
-                          />
-                        </span>
-                      </div>
-                    </li>
+                    <ItemRow
+                      key={p.action}
+                      title={p.label}
+                      description={<>
+                        <code className={styles.code}>{p.action}</code>
+                        {p.mode !== p.default && <> · 已修改（默认{p.default === "approve" ? "需批准" : "自动放行"}）</>}
+                        {!p.agent && <> · 仅外部 Agent</>}
+                      </>}
+                      actions={<>
+                        {p.mode === "auto" && <Badge size="sm" tone="warning">自动放行</Badge>}
+                        <Switch
+                          label="需人工批准"
+                          checked={p.mode === "approve"}
+                          disabled={busy === p.action}
+                          onCheckedChange={v => void toggle(p, v)}
+                        />
+                      </>}
+                    />
                   ))}
-                </ul>
+                </ItemList>
               </Panel>
             ))}
           </div>

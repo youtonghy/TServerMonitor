@@ -1,11 +1,6 @@
 .form { display: grid; gap: 16px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
-.providerRow { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-.providerMain { display: grid; gap: 6px; min-width: 0; }
-.badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.rowActions { display: flex; gap: 8px; }
-
 .filterSelect { min-width: 140px; }
 /* Selects used as compact action menus: keep the label for assistive tech only. */
 .inlineSelect { min-width: 140px; }
@@ -33,5 +28,4 @@
 
 @media (max-width: 900px) {
   .routeRow { grid-template-columns: minmax(0, 1fr); }
-  .providerRow { grid-template-columns: minmax(0, 1fr); }
 }

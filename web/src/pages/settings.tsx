@@ -14,6 +14,7 @@ import { ChannelsPanel } from "@/components/channels-panel";
 import { PageHeader, Panel, Section, errorMessage } from "@/components/panel";
 import styles from "./pages.module.css";
 import local from "./settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const FORMATS = [
   { value: "responses", label: "Responses（OpenAI 兼容）" },
@@ -82,30 +83,27 @@ export default function SettingsPage() {
         empty={{ title: "还没有 Provider", description: "添加一个 Provider 后，即可为各类任务选择模型。" }}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.providers.map(p => (
-              <li key={`${p.source}:${p.id}`} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <p className={styles.itemTitle}>{p.name}</p>
-                  <p className={styles.textSecondary}>{p.base_url}</p>
-                  <div className={local.badges}>
-                    <Badge size="sm">{p.api_format === "responses" ? "Responses" : "Messages"}</Badge>
-                    {p.source === "config" ? <Badge size="sm" tone="info">配置文件（只读）</Badge> : null}
-                    {p.has_key
-                      ? <Badge size="sm" tone="success" dot>密钥已设置</Badge>
-                      : <Badge size="sm" tone="warning" dot>{p.key_env ? `缺少 ${p.key_env}` : "未填写密钥"}</Badge>}
-                    {p.default_model && <Badge size="sm" outline>{p.default_model}</Badge>}
-                  </div>
-                </div>
-                {p.source === "db" && (
-                  <div className={local.rowActions}>
-                    <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>编辑</Button>
-                    <Button size="sm" variant="ghost" onClick={() => remove(p)}>删除</Button>
-                  </div>
-                )}
-              </li>
+              <ItemRow
+                key={`${p.source}:${p.id}`}
+                title={p.name}
+                description={p.base_url}
+                badges={<>
+                  <Badge size="sm">{p.api_format === "responses" ? "Responses" : "Messages"}</Badge>
+                  {p.source === "config" ? <Badge size="sm" tone="info">配置文件（只读）</Badge> : null}
+                  {p.has_key
+                    ? <Badge size="sm" tone="success" dot>密钥已设置</Badge>
+                    : <Badge size="sm" tone="warning" dot>{p.key_env ? `缺少 ${p.key_env}` : "未填写密钥"}</Badge>}
+                  {p.default_model && <Badge size="sm" outline>{p.default_model}</Badge>}
+                </>}
+                actions={p.source === "db" && <>
+                  <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>编辑</Button>
+                  <Button size="sm" variant="ghost" onClick={() => remove(p)}>删除</Button>
+                </>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
 

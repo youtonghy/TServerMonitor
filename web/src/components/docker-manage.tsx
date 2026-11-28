@@ -19,6 +19,7 @@ import { containerStateLabel, containerStateTone, lookup, lookupTone } from "@/l
 import { PageHeader, Panel, Section } from "./panel";
 import styles from "@/pages/pages.module.css";
 import local from "@/pages/settings.module.css";
+import { ItemActions, ItemList, ItemRow } from "@/components/item-list";
 
 type Action = "start" | "stop" | "restart" | "kill" | "remove";
 const ACTION_LABEL: Record<Action, string> = { start: "启动", stop: "停止", restart: "重启", kill: "强制终止", remove: "删除" };
@@ -70,7 +71,7 @@ export function DockerManage({ tabs }: { tabs: ReactNode }) {
       key: "id", label: "", render: (_v, r) => {
         const acts: Action[] = r.state === "running" ? ["restart", "stop", "kill"] : ["start", "remove"];
         const allowed = acts.filter(a => can(c, "docker", a) && (!r.protected || a === "start"));
-        return <span className={local.rowActions}>{allowed.map(a => <Button key={a} size="sm" variant={DESTRUCTIVE.includes(a) ? "danger" : "ghost"} onClick={() => ask(a, r)}>{ACTION_LABEL[a]}</Button>)}</span>;
+        return <ItemActions>{allowed.map(a => <Button key={a} size="sm" variant={DESTRUCTIVE.includes(a) ? "danger" : "ghost"} onClick={() => ask(a, r)}>{ACTION_LABEL[a]}</Button>)}</ItemActions>;
       },
     },
   ];
@@ -123,11 +124,11 @@ export function DockerManage({ tabs }: { tabs: ReactNode }) {
 
       <div className={styles.between}>
         <SegmentedControl label="视图" options={views} value={view} onValueChange={setView} />
-        <span className={local.rowActions}>
+        <ItemActions>
           {view === "images" && can(c, "docker", "image_prune") && <Button size="sm" variant="secondary" onClick={() => setConfirm({ title: "清理悬空镜像？", description: "删除没有标签、也没有被容器使用的镜像。", call: "docker.image_prune", args: {} })}>清理悬空镜像</Button>}
           {view === "images" && can(c, "docker", "image_pull") && <Button size="sm" onClick={() => setPulling(true)}>拉取镜像</Button>}
           {view === "volumes" && can(c, "docker", "volume_prune") && <Button size="sm" variant="danger" onClick={() => setConfirm({ title: "清理未使用的卷？", description: "所有未被容器使用的卷都会被删除，数据永久丢失。", call: "docker.volume_prune", args: {}, danger: true, requireText: "prune" })}>清理未使用的卷</Button>}
-        </span>
+        </ItemActions>
       </div>
 
       {view === "containers" && (
@@ -145,26 +146,21 @@ export function DockerManage({ tabs }: { tabs: ReactNode }) {
       {view === "projects" && (
         <Section title="Compose 项目" description="按 com.docker.compose.project 标签识别" query={inv} isEmpty={d => d.data.projects.length === 0} empty={{ title: "没有 compose 项目", description: "没有带 compose 标签的容器。" }}>
           {d => (
-            <ul className={styles.list}>
+            <ItemList>
               {d.data.projects.map(p => (
-                <li key={p.name} className={local.providerRow}>
-                  <div className={local.providerMain}>
-                    <span className={styles.row}>
-                      <span className={styles.strong}>{p.name}</span>
-                      <Badge size="sm" tone={p.running === p.total ? "success" : p.running === 0 ? "neutral" : "warning"} dot>{p.running}/{p.total} 运行中</Badge>
-                    </span>
-                    <span className={`${styles.small} ${styles.muted}`}>{p.services.join(", ")}{p.working_dir ? ` · ${p.working_dir}` : ""}</span>
-                  </div>
-                  {can(c, "docker", "project") && (
-                    <span className={local.rowActions}>
-                      {(["start", "restart", "stop"] as Action[]).map(a => (
+                <ItemRow
+                  key={p.name}
+                  title={<>
+                    {p.name}
+                    <Badge size="sm" tone={p.running === p.total ? "success" : p.running === 0 ? "neutral" : "warning"} dot>{p.running}/{p.total} 运行中</Badge>
+                  </>}
+                  description={`${p.services.join(", ")}${p.working_dir ? ` · ${p.working_dir}` : ""}`}
+                  actions={can(c, "docker", "project") && (["start", "restart", "stop"] as Action[]).map(a => (
                         <Button key={a} size="sm" variant="ghost" onClick={() => setConfirm({ title: `${ACTION_LABEL[a]}项目 ${p.name}？`, description: `将${ACTION_LABEL[a]}该项目的 ${p.total} 个容器。`, call: "docker.project", args: { name: p.name, action: a }, danger: a === "stop" })}>{ACTION_LABEL[a]}</Button>
-                      ))}
-                    </span>
-                  )}
-                </li>
+                  ))}
+                />
               ))}
-            </ul>
+            </ItemList>
           )}
         </Section>
       )}

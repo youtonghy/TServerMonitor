@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import styles from "./item-list.module.css";
 
 /** A list of ItemRow. */
-export function ItemList({ children, label }: { children: ReactNode; label?: string }) {
-  return <ul className={styles.list} aria-label={label}>{children}</ul>;
+export function ItemList({ children, label, className }: { children: ReactNode; label?: string; className?: string }) {
+  return <ul className={[styles.list, className].filter(Boolean).join(" ")} aria-label={label}>{children}</ul>;
 }
 
 /**
- * One row: title, description, any extra content, then a line of badges and quiet meta text; actions sit on
+ * One row: title (text, optionally with badges or code beside it), description, any extra content, then a line of badges and quiet meta text; actions sit on
  * the right and drop below the content on narrow screens. Every slot is optional and takes any node.
  */
 export function ItemRow({ title, description, badges, meta, actions, children }: {
@@ -21,7 +21,7 @@ export function ItemRow({ title, description, badges, meta, actions, children }:
   return (
     <li className={styles.row}>
       <div className={styles.main}>
-        {title != null && title !== false && <p className={styles.title}>{title}</p>}
+        {title != null && title !== false && <div className={styles.title}>{title}</div>}
         {description != null && description !== false && description !== "" && <p className={styles.description}>{description}</p>}
         {children}
         {(badges || meta) && (

@@ -12,8 +12,8 @@ import { NginxDraftBox, type DraftSuggestion } from "@/components/nginx-agent";
 import { diffOf, type useOpsAction } from "@/components/ops";
 import { Panel, errorMessage } from "@/components/panel";
 import opsStyles from "@/components/ops.module.css";
-import local from "@/pages/settings.module.css";
 import siteStyles from "./nginx-site.module.css";
+import { ItemActions } from "@/components/item-list";
 
 const CodeEditor = lazy(() => import("@/components/code-editor"));
 
@@ -70,7 +70,7 @@ export function NginxFileEditor({ path, isNew, managed, allowEdit, ops, onSaved,
               <span className={siteStyles.groupTitle}><code className={siteStyles.monoCode}>{title}</code></span>
               {description && <span className={opsStyles.muted}>{description}</span>}
             </div>
-            {actions && <div className={local.rowActions}>{actions}</div>}
+            {actions && <ItemActions>{actions}</ItemActions>}
           </div>
           {body}
         </div>
@@ -103,7 +103,7 @@ export function NginxFileEditor({ path, isNew, managed, allowEdit, ops, onSaved,
 
   const description = canWrite ? (isNew ? "新文件" : dirty ? "有未保存的修改" : "与服务器上的文件一致") : "只读";
   const actions = canWrite && (
-    <span className={local.rowActions}>
+    <>
       {!isNew && (
         <Button
           type="button"
@@ -118,7 +118,7 @@ export function NginxFileEditor({ path, isNew, managed, allowEdit, ops, onSaved,
       <Button type="button" size="sm" disabled={!dirty} loading={ops.busy === "nginx.write"} onClick={review}>
         预览并保存
       </Button>
-    </span>
+    </>
   );
 
   return wrap(

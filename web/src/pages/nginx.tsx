@@ -22,7 +22,7 @@ import { certStatus, covers, formatListen, formatListenCompact, formatSiteDomain
 import { navigate, useRoute } from "@/lib/router";
 import siteStyles from "@/components/nginx-site.module.css";
 import styles from "./pages.module.css";
-import local from "./settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 type SiteRow = { [K in keyof NginxSite]: NginxSite[K] } & { names: string };
 
@@ -265,23 +265,21 @@ export default function NginxPage() {
         {() => (
           <div className={styles.stack}>
             {findingError && <Alert tone="danger" title="无法开始对话" onDismiss={() => setFindingError(null)}>{findingError}</Alert>}
-            <ul className={styles.list}>
+            <ItemList>
               {nginxFindings.map(f => (
-                <li key={f.id} className={local.providerRow}>
-                  <div className={local.providerMain}>
-                    <span className={styles.row}>
-                      <Badge size="sm" tone={findingSeverityTone[f.severity]}>{findingSeverityLabel[f.severity]}</Badge>
-                      <span className={styles.strong}>{f.title}</span>
-                    </span>
-                    <p className={styles.textSecondary}>{f.detail}</p>
-                    {f.evidence && <code className={`${styles.code} ${styles.muted}`}>{f.evidence}</code>}
-                  </div>
-                  <div className={local.rowActions}>
-                    <Button size="sm" variant="ghost" loading={askingFinding === f.id} onClick={() => void askFinding(f)}>问代理</Button>
-                  </div>
-                </li>
+                <ItemRow
+                  key={f.id}
+                  title={<>
+                    <Badge size="sm" tone={findingSeverityTone[f.severity]}>{findingSeverityLabel[f.severity]}</Badge>
+                    {f.title}
+                  </>}
+                  description={f.detail}
+                  actions={<Button size="sm" variant="ghost" loading={askingFinding === f.id} onClick={() => void askFinding(f)}>问代理</Button>}
+                >
+                  {f.evidence && <code className={`${styles.code} ${styles.muted}`}>{f.evidence}</code>}
+                </ItemRow>
               ))}
-            </ul>
+            </ItemList>
           </div>
         )}
       </Section>

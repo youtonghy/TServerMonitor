@@ -18,6 +18,7 @@ import { findingSeverityLabel, findingSeverityTone } from "@/lib/labels";
 import opsStyles from "@/components/ops.module.css";
 import styles from "./pages.module.css";
 import local from "./settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const OPTION_HINT: Record<string, string> = {
   PermitRootLogin: "root 登录方式",
@@ -112,14 +113,15 @@ export default function SshPage() {
         </Section>
         <Section title="登录安全" query={findings} isEmpty={() => loginFindings.length === 0} empty={{ title: "没有登录相关风险", description: "没有暴力破解或 root 登录记录。" }}>
           {() => (
-            <ul className={styles.list}>
+            <ItemList>
               {loginFindings.map(f => (
-                <li key={f.id} className={local.providerMain}>
-                  <span className={styles.row}><Badge size="sm" tone={findingSeverityTone[f.severity]}>{findingSeverityLabel[f.severity]}</Badge><span className={styles.strong}>{f.title}</span></span>
-                  <p className={styles.textSecondary}>{f.detail}</p>
-                </li>
+                <ItemRow
+                  key={f.id}
+                  title={<><Badge size="sm" tone={findingSeverityTone[f.severity]}>{findingSeverityLabel[f.severity]}</Badge>{f.title}</>}
+                  description={f.detail}
+                />
               ))}
-            </ul>
+            </ItemList>
           )}
         </Section>
       </div>
@@ -140,26 +142,25 @@ export default function SshPage() {
                   {!d.data.available && <Alert tone="info" title="仅显示配置文件">需要运维助手执行 sshd -T 才能看到生效值；当前只解析了 sshd_config 中的端口。</Alert>}
                   {d.data.available && !d.data.includes_dropins && <Alert tone="warning" title="无法通过面板修改">sshd_config 没有在 Match 之前 Include sshd_config.d/*.conf，面板写入的设置不会生效。</Alert>}
                   {d.data.available && (
-                    <ul className={styles.list}>
+                    <ItemList>
                       {d.data.options.map(o => {
                         const cur = current(d.data, o.key);
                         const managed = d.data.managed[o.key];
                         return (
-                          <li key={o.key} className={local.providerRow}>
-                            <div className={local.providerMain}>
-                              <span className={styles.row}>
-                                <code className={styles.code}>{o.key}</code>
-                                {managed !== undefined && <Badge size="sm" tone="info" outline>面板设置</Badge>}
-                              </span>
-                              <span className={`${styles.small} ${styles.muted}`}>{OPTION_HINT[o.key] ?? ""} · 当前 {cur ?? "未知"}</span>
-                            </div>
-                            {allowOptions && (o.values.length > 0
+                          <ItemRow
+                            key={o.key}
+                            title={<>
+                              <code className={styles.code}>{o.key}</code>
+                              {managed !== undefined && <Badge size="sm" tone="info" outline>面板设置</Badge>}
+                            </>}
+                            description={`${OPTION_HINT[o.key] ?? ""} · 当前 ${cur ?? "未知"}`}
+                            actions={allowOptions && (o.values.length > 0
                               ? <div className={`${local.inlineSelect} ${local.optionControl}`}><Select label={o.key} value={changes[o.key] ?? cur ?? ""} onValueChange={v => setChanges(x => ({ ...x, [o.key]: v }))} options={o.values.map(v => ({ value: v, label: v }))} /></div>
                               : <div className={`${local.inlineSelect} ${local.optionControl}`}><Input label={o.key} inputMode="numeric" value={changes[o.key] ?? cur ?? ""} onChange={e => setChanges(x => ({ ...x, [o.key]: e.target.value.replace(/\D/g, "") }))} /></div>)}
-                          </li>
+                          />
                         );
                       })}
-                    </ul>
+                    </ItemList>
                   )}
                 </div>
               )}

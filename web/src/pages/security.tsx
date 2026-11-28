@@ -10,6 +10,7 @@ import { Facts, PageHeader, Section, useNow } from "@/components/panel";
 import { formatDateTime, formatDuration, formatNumber, formatRelative } from "@/lib/format";
 import { findingCategoryLabel, findingSeverityLabel, findingSeverityOrder, findingSeverityTone, lookup } from "@/lib/labels";
 import styles from "./pages.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 // follows the badge tones (high red, medium amber); high is a lighter red so it stays apart from critical
 const severityColor: Record<FindingSeverity, string> = {
@@ -143,23 +144,25 @@ function FindingList({ findings, now }: { findings: Finding[]; now: number }) {
     || findingSeverityOrder.indexOf(a.severity) - findingSeverityOrder.indexOf(b.severity)
     || b.last_seen - a.last_seen);
   return (
-    <ul className={styles.list}>
+    <ItemList>
       {sorted.map(f => (
-        <li key={f.id}>
-          <div className={styles.row}>
+        <ItemRow
+          key={f.id}
+          title={<>
             <Badge size="sm" tone={findingSeverityTone[f.severity]}>{findingSeverityLabel[f.severity]}</Badge>
+            {f.title}
+          </>}
+          description={f.detail}
+          badges={<>
             <Badge size="sm" outline>{lookup(findingCategoryLabel, f.category)}</Badge>
             {f.resolved && <Badge size="sm" tone="success">已解决</Badge>}
-          </div>
-          <p className={styles.itemTitle}>{f.title}</p>
-          <p className={styles.textSecondary}>{f.detail}</p>
+          </>}
+          meta={`首次发现 ${formatDateTime(f.first_seen)}，最近 ${formatRelative(f.last_seen, now)}`}
+        >
           {f.evidence && <code className={`${styles.code} ${styles.muted}`}>{f.evidence}</code>}
-          <p className={`${styles.textSecondary} ${styles.small}`}>
-            首次发现 {formatDateTime(f.first_seen)}，最近 {formatRelative(f.last_seen, now)}
-          </p>
-        </li>
+        </ItemRow>
       ))}
-    </ul>
+    </ItemList>
   );
 }
 

@@ -11,8 +11,8 @@ import type { ChannelEvent, ChannelInput, ChannelKind, EmailConfig, NotifyChanne
 import { useQuery } from "@/api/useQuery";
 import { Section, errorMessage } from "@/components/panel";
 import { severityLabel } from "@/lib/labels";
-import styles from "@/pages/pages.module.css";
 import local from "@/pages/settings.module.css";
+import { ItemList, ItemRow } from "@/components/item-list";
 
 const toError = (e: unknown) => errorMessage(e instanceof Error ? e : new Error(String(e)));
 
@@ -70,29 +70,28 @@ export function ChannelsPanel() {
         empty={{ title: "还没有通知渠道", description: "添加邮件、Telegram 或 Webhook，告警就会推送出去。" }}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.channels.map(c => (
-              <li key={c.id} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <p className={styles.itemTitle}>{c.name}</p>
-                  <p className={styles.textSecondary}>{describe(c)}</p>
-                  <div className={local.badges}>
-                    <Badge size="sm">{KIND_LABEL[c.kind]}</Badge>
-                    {c.source === "config" && <Badge size="sm" tone="info">配置文件（只读）</Badge>}
-                    <Badge size="sm" tone={c.enabled ? "success" : "neutral"} dot>{c.enabled ? "已启用" : "已停用"}</Badge>
-                    {c.kind !== "webhook" && <Badge size="sm" outline>{severityLabel[c.min_severity]}及以上</Badge>}
-                    {c.events.map(e => <Badge key={e} size="sm" outline>{EVENT_LABEL[e]}</Badge>)}
-                    {c.kind === "telegram" && (c.config as TelegramConfig).bot_enabled && <Badge size="sm" tone="info">机器人指令</Badge>}
-                  </div>
-                </div>
-                <div className={local.rowActions}>
+              <ItemRow
+                key={c.id}
+                title={c.name}
+                description={describe(c)}
+                badges={<>
+                  <Badge size="sm">{KIND_LABEL[c.kind]}</Badge>
+                  {c.source === "config" && <Badge size="sm" tone="info">配置文件（只读）</Badge>}
+                  <Badge size="sm" tone={c.enabled ? "success" : "neutral"} dot>{c.enabled ? "已启用" : "已停用"}</Badge>
+                  {c.kind !== "webhook" && <Badge size="sm" outline>{severityLabel[c.min_severity]}及以上</Badge>}
+                  {c.events.map(e => <Badge key={e} size="sm" outline>{EVENT_LABEL[e]}</Badge>)}
+                  {c.kind === "telegram" && (c.config as TelegramConfig).bot_enabled && <Badge size="sm" tone="info">机器人指令</Badge>}
+                </>}
+                actions={<>
                   <Button size="sm" variant="secondary" onClick={() => test(c)} loading={testing === c.id}>发送测试</Button>
                   {c.source === "db" && <Button size="sm" variant="ghost" onClick={() => setEditing(c)}>编辑</Button>}
                   {c.source === "db" && <Button size="sm" variant="ghost" onClick={() => remove(c)}>删除</Button>}
-                </div>
-              </li>
+                </>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
       {editing !== null && (
