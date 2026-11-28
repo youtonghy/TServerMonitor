@@ -11,11 +11,11 @@ import { Textarea } from "@/components/arc/textarea/textarea";
 import { api } from "@/api/client";
 import type { Prompt, Task, TaskInput, Trigger } from "@/api/types";
 import { useQuery } from "@/api/useQuery";
+import { ItemList, ItemRow } from "@/components/item-list";
 import { PageHeader, Section, errorMessage, useNow } from "@/components/panel";
 import { formatRelative } from "@/lib/format";
 import { lookup, taskKindLabel } from "@/lib/labels";
 import { Link } from "@/lib/router";
-import styles from "./pages.module.css";
 import local from "./settings.module.css";
 
 const toError = (e: unknown) => errorMessage(e instanceof Error ? e : new Error(String(e)));
@@ -125,44 +125,44 @@ function TasksView() {
         empty={{ title: "还没有任务", description: "新建一个任务，例如每 6 小时扫描一次日志。" }}
       >
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.tasks.map(t => (
-              <li key={t.id} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <p className={styles.itemTitle}>{t.name}</p>
-                  <p className={styles.textSecondary}>{describeTrigger(t.trigger)} · 提示词：{promptName(t.prompt_id)} · 模型路由：{lookup(taskKindLabel, t.route_kind)}</p>
-                  <div className={local.badges}>
-                    {t.builtin && <Badge size="sm" tone="info">内置</Badge>}
-                    <Badge size="sm" tone={t.enabled ? "success" : "neutral"} dot>{t.enabled ? "已启用" : "已停用"}</Badge>
-                    <span className={`${styles.muted} ${styles.small}`}>
-                      {t.last_fired_at ? `上次运行 ${formatRelative(t.last_fired_at, now)}` : "尚未运行"}
-                      {t.last_run_id && <> · <Link to={`/agent/c_${t.last_run_id}`}>查看过程</Link></>}
-                    </span>
-                  </div>
-                </div>
-                <div className={local.rowActions}>
+              <ItemRow
+                key={t.id}
+                title={t.name}
+                description={`${describeTrigger(t.trigger)} · 提示词：${promptName(t.prompt_id)} · 模型路由：${lookup(taskKindLabel, t.route_kind)}`}
+                badges={<>
+                  {t.builtin && <Badge size="sm" tone="info">内置</Badge>}
+                  <Badge size="sm" tone={t.enabled ? "success" : "neutral"} dot>{t.enabled ? "已启用" : "已停用"}</Badge>
+                </>}
+                meta={<>
+                  {t.last_fired_at ? `上次运行 ${formatRelative(t.last_fired_at, now)}` : "尚未运行"}
+                  {t.last_run_id && <> · <Link to={`/agent/c_${t.last_run_id}`}>查看过程</Link></>}
+                </>}
+                actions={<>
                   <Switch label="启用" checked={t.enabled} onCheckedChange={v => toggle(t, v)} />
                   <Button size="sm" variant="secondary" onClick={() => run(t)}>立即运行</Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(t)}>编辑</Button>
                   {!t.builtin && <Button size="sm" variant="ghost" onClick={() => remove(t)}>删除</Button>}
-                </div>
-              </li>
+                </>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
 
       <Section title="系统内置调度" description="来自 config.toml 的 [schedule]，在配置文件中修改；使用的提示词可在提示词库查看。" query={tasks}>
         {d => (
-          <ul className={styles.list}>
+          <ItemList>
             {d.system.map(j => (
-              <li key={j.id}>
-                <p className={styles.itemTitle}>{j.name}</p>
-                <p className={styles.textSecondary}>{j.trigger} · 提示词：{promptName(j.prompt_id)}</p>
-                <div className={local.badges}><Badge size="sm" tone={j.enabled ? "success" : "neutral"} dot>{j.enabled ? "已启用" : "已停用"}</Badge></div>
-              </li>
+              <ItemRow
+                key={j.id}
+                title={j.name}
+                description={`${j.trigger} · 提示词：${promptName(j.prompt_id)}`}
+                badges={<Badge size="sm" tone={j.enabled ? "success" : "neutral"} dot>{j.enabled ? "已启用" : "已停用"}</Badge>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
 
@@ -303,28 +303,25 @@ function PromptsView() {
         query={prompts}
       >
         {data => (
-          <ul className={styles.list}>
+          <ItemList>
             {data.map(p => (
-              <li key={p.id} className={local.providerRow}>
-                <div className={local.providerMain}>
-                  <p className={styles.itemTitle}>{p.name}</p>
-                  {p.description && <p className={styles.textSecondary}>{p.description}</p>}
-                  <div className={local.badges}>{p.builtin ? <Badge size="sm" tone="info">内置</Badge> : <Badge size="sm">自定义</Badge>}</div>
-                </div>
-                <div className={local.rowActions}>
-                  {p.builtin
-                    ? <>
-                        <Button size="sm" variant="ghost" onClick={() => setEditing({ prompt: p })}>查看</Button>
-                        <Button size="sm" variant="secondary" onClick={() => setEditing({ prompt: p, copy: true })}>复制</Button>
-                      </>
-                    : <>
-                        <Button size="sm" variant="secondary" onClick={() => setEditing({ prompt: p })}>编辑</Button>
-                        <Button size="sm" variant="ghost" onClick={() => remove(p)}>删除</Button>
-                      </>}
-                </div>
-              </li>
+              <ItemRow
+                key={p.id}
+                title={p.name}
+                description={p.description}
+                badges={p.builtin ? <Badge size="sm" tone="info">内置</Badge> : <Badge size="sm">自定义</Badge>}
+                actions={p.builtin
+                  ? <>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing({ prompt: p })}>查看</Button>
+                      <Button size="sm" variant="secondary" onClick={() => setEditing({ prompt: p, copy: true })}>复制</Button>
+                    </>
+                  : <>
+                      <Button size="sm" variant="secondary" onClick={() => setEditing({ prompt: p })}>编辑</Button>
+                      <Button size="sm" variant="ghost" onClick={() => remove(p)}>删除</Button>
+                    </>}
+              />
             ))}
-          </ul>
+          </ItemList>
         )}
       </Section>
       {editing && (

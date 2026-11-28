@@ -1,0 +1,16 @@
+/* Rows of "what it is" on the left and its actions on the right, separated by hairlines.
+   Moved from pages.module.css (.list, .itemTitle, .textSecondary) and settings.module.css (row classes). */
+.list { display: grid; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 16px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--border-subtle); }
+.row:first-child { padding-top: 0; border-top: 0; }
+.row:last-child { padding-bottom: 0; }
+.main { display: grid; gap: 6px; min-width: 0; }
+.title { margin: 0; color: var(--foreground); font-size: var(--text-base); font-weight: 500; overflow-wrap: anywhere; }
+.description { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.meta { color: var(--text-secondary); font-size: var(--text-sm); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+}
