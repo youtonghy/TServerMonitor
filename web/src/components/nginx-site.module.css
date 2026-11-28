@@ -158,16 +158,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.chatThread {
-  display: grid;
-  gap: 12px;
-  max-height: min(46vh, 520px);
-  min-height: 160px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 4px;
-}
-.chatComposer { display: grid; gap: 8px; }
 
 /* Config files dialog (/nginx?files=). Doubled class beats the base dialog width. */
 .filesDialog.filesDialog { width: min(calc(100vw - var(--space-8)), 1280px); height: calc(100vh - var(--space-8)); height: calc(100dvh - var(--space-8)); }

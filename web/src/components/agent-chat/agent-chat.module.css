@@ -1,0 +1,14 @@
+/* Layout around the Arc ai-chat parts. The parts keep their own styles from the block's chat.module.css. */
+.surface.surface { height: auto; overflow: visible; background: transparent; }
+.framed.framed { background: transparent; }
+
+.runMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--text-muted); font-size: var(--text-sm); }
+.runMetaInfo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.note { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.empty { margin: 0; padding: 24px 0; color: var(--text-secondary); text-align: center; }
+.hint { margin: 6px 4px 0; color: var(--text-muted); font-size: var(--text-xs); line-height: 1.5; }
+.composerDock { padding-inline: 0; }
+.belowThread { display: grid; gap: 12px; padding: 0 var(--pad) 12px; }
+.lead { width: 100%; max-width: calc(var(--chat-column, 760px) + 2 * var(--pad)); margin-inline: auto; padding: 16px var(--pad) 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.lead p { margin: 0; }
+.belowThread { width: 100%; max-width: calc(var(--chat-column, 760px) + 2 * var(--pad)); margin-inline: auto; }

@@ -1,22 +1,19 @@
 // In-site Agent helpers: structured config/site drafting box and live site assistant chat.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { Alert } from "@/components/arc/alert/alert";
-import { Badge } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
-import { JsonViewer } from "@/components/arc/json-viewer/json-viewer";
 import { Select } from "@/components/arc/select/select";
 import { Textarea } from "@/components/arc/textarea/textarea";
 import { ApiError, api } from "@/api/client";
 import { useStreamEvent } from "@/api/live";
-import type { AgentRunDetail, AgentStep, NginxSite, SiteSpec } from "@/api/types";
+import type { NginxSite, SiteSpec } from "@/api/types";
 import { useQuery } from "@/api/useQuery";
-import { ChangeRequestCard } from "@/components/change-requests";
-import { QueryView, errorMessage, useNow } from "@/components/panel";
-import { formatDateTime, formatElapsed, formatRelative } from "@/lib/format";
-import { lookup, runStatusLabel, runStatusTone, taskKindLabel } from "@/lib/labels";
+import { AgentComposer } from "@/components/agent-chat/agent-composer";
+import { ConversationChat, useConversation } from "@/components/agent-chat/conversation";
+import { errorMessage, useNow } from "@/components/panel";
+import { formatRelative } from "@/lib/format";
 import { Link } from "@/lib/router";
-import agentStyles from "@/pages/agent.module.css";
 import pageStyles from "@/pages/pages.module.css";
 import siteStyles from "./nginx-site.module.css";
 
@@ -176,7 +173,6 @@ export function SiteAgentPanel({ site, onApplied, actions }: SiteAgentPanelProps
   const now = useNow(5_000);
   const threads = useQuery(() => api.nginxSiteConversations(site.name), [site.name]);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [draftText, setDraftText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -196,9 +192,10 @@ export function SiteAgentPanel({ site, onApplied, actions }: SiteAgentPanelProps
     threads.reload();
   });
 
-  const startConversation = async (message: string) => {
+  /** Resolves to whether the conversation started; the error is shown above the thread. */
+  const startConversation = async (message: string): Promise<boolean> => {
     const text = message.trim();
-    if (!text || sending) return;
+    if (!text || sending) return false;
     setSending(true);
     setError(null);
     try {
@@ -208,24 +205,13 @@ export function SiteAgentPanel({ site, onApplied, actions }: SiteAgentPanelProps
         message: text,
       });
       setPickedId(id);
-      setDraftText("");
       threads.reload();
+      return true;
     } catch (e) {
       setError(toError(e));
+      return false;
     } finally {
       setSending(false);
-    }
-  };
-
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void startConversation(draftText);
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      void startConversation(draftText);
     }
   };
 
@@ -294,21 +280,13 @@ export function SiteAgentPanel({ site, onApplied, actions }: SiteAgentPanelProps
           <Alert tone="info" title={`围绕站点 ${site.name} 提问`}>
             代理会自动读取该站点的配置、证书与访问统计。你可以直接询问故障排查、日志异常，或让代理撰写配置变更并提交审批。
           </Alert>
-          <form className={siteStyles.chatComposer} onSubmit={onSubmit}>
-            <Textarea
-              label="向代理提问"
-              value={draftText}
-              onChange={e => setDraftText(e.target.value)}
-              onKeyDown={onKeyDown}
-              rows={3}
-              maxLength={8000}
-              placeholder={`例如：为什么 ${site.name} 最近 5xx 偏高？或帮我加一个限流和 /api/ 反代规则`}
-              description="Ctrl/⌘ + Enter 发送。代理只读查询并通过变更申请提交改动，批准后才会写入服务器。"
-            />
-            <div className={agentStyles.composerActions}>
-              <Button type="submit" size="sm" loading={sending} disabled={!draftText.trim()}>发送给代理</Button>
-            </div>
-          </form>
+          <AgentComposer
+            busy={sending}
+            label="向代理提问"
+            placeholder={`例如：为什么 ${site.name} 最近 5xx 偏高？或帮我加一个限流和 /api/ 反代规则`}
+            hint="Enter 发送，Shift + Enter 换行。代理只读查询并通过变更申请提交改动，批准后才会写入服务器。"
+            onSend={async text => { if (!(await startConversation(text))) throw new Error("not sent"); }}
+          />
         </div>
       )}
     </div>
@@ -321,224 +299,20 @@ function SiteConversationThread({ id, now, onReloadThreads, onApplied }: {
   onReloadThreads: () => void;
   onApplied?: () => void;
 }) {
-  const detail = useQuery(() => api.conversation(id), [id]);
-  const [streams, setStreams] = useState<Record<string, string>>({});
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
-
-  useStreamEvent("agent", event => {
-    if (event.conversation_id !== id) return;
-    const known = detail.data?.runs.some(r => r.id === event.run_id);
-    if (!known || event.status !== "running") {
-      detail.reload();
-      if (event.status !== "running") setStreams(s => omitKey(s, event.run_id));
-      return;
-    }
-    if (!event.step) return;
-    const step = event.step;
-    detail.setData(prev => prev && {
-      ...prev,
-      runs: prev.runs.map(r => r.id !== event.run_id || r.steps.some(s => s.seq === step.seq)
-        ? r
-        : { ...r, steps: [...r.steps, step], steps_count: r.steps.length + 1 }),
-    });
-    if (step.kind === "message") setStreams(s => omitKey(s, event.run_id));
-  });
-
-  useStreamEvent("approval", () => {
-    if (detail.data?.requests?.length || detail.data?.runs.some(r => r.status === "running")) {
-      detail.reload();
-    }
-  });
-
-  useStreamEvent("agent_delta", event => {
-    if (event.conversation_id !== id) return;
-    setStreams(s => ({ ...s, [event.run_id]: (s[event.run_id] ?? "") + event.text }));
-  });
-
-  const stepCount = detail.data?.runs.reduce((n, r) => n + r.steps.length, 0) ?? 0;
-  const streamLength = Object.values(streams).reduce((n, t) => n + t.length, 0);
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [stepCount, streamLength]);
-
-  const running = detail.data?.runs.find(r => r.status === "running") ?? null;
-
-  const send = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const val = text.trim();
-    if (!val || running || sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      await api.sendMessage(id, val);
-      setText("");
-      detail.reload();
-      onReloadThreads();
-    } catch (err) {
-      setError(toError(err));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const cancel = async () => {
-    if (!running) return;
-    try {
-      await api.cancelRun(running.id);
-    } catch (err) {
-      setError(toError(err));
-    }
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      void send();
-    }
-  };
-
+  const live = useConversation(id);
   return (
-    <QueryView query={detail} skeletonLines={6} errorTitle="对话加载失败">
-      {data => (
-        <div className={pageStyles.stack}>
-          <div className={siteStyles.chatThread} aria-live="polite">
-            {data.runs.length === 0 && (
-              <p className={pageStyles.textSecondary}>{data.queued ? "排队中，前面的对话完成后自动开始。" : "还没有消息。"}</p>
-            )}
-            {data.runs.map(run => <RunBlock key={run.id} run={run} stream={streams[run.id]} now={now} />)}
-            <div ref={bottom} />
-          </div>
-
-          {data.requests && data.requests.length > 0 && (
-            <section className={pageStyles.stack} aria-label="站点变更申请">
-              <h3 className={siteStyles.groupTitle}>变更申请（可直接预览并审批）</h3>
-              <ul className={pageStyles.list}>
-                {data.requests.map(r => (
-                  <li key={r.id}>
-                    <ChangeRequestCard
-                      request={r}
-                      onChanged={next => {
-                        detail.reload();
-                        onReloadThreads();
-                        if (next.status === "executed") onApplied?.();
-                      }}
-                      showLink={false}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {error && <Alert tone="danger" title="发送失败" onDismiss={() => setError(null)}>{error}</Alert>}
-
-          <form className={siteStyles.chatComposer} onSubmit={send}>
-            <Textarea
-              label="继续提问"
-              value={text}
-              onChange={e => setText(e.target.value)}
-              onKeyDown={onKeyDown}
-              rows={2}
-              maxLength={8000}
-              placeholder="继续追问或要求修改配置，例如：把限流改成每秒 30 次"
-              description="Ctrl/⌘ + Enter 发送"
-            />
-            <div className={agentStyles.composerActions}>
-              {running && <Button type="button" size="sm" variant="ghost" onClick={cancel}>停止</Button>}
-              <Button type="submit" size="sm" loading={sending} disabled={Boolean(running) || !text.trim()}>发送</Button>
-            </div>
-          </form>
-        </div>
-      )}
-    </QueryView>
+    <ConversationChat
+      live={live}
+      now={now}
+      height="clamp(360px, calc(100dvh - 210px), 900px)"
+      requestsTitle="变更申请（可直接预览并审批）"
+      placeholder={() => "继续追问或要求修改配置，例如：把限流改成每秒 30 次"}
+      hint="Enter 发送，Shift + Enter 换行"
+      onSent={onReloadThreads}
+      onRequestChanged={next => {
+        onReloadThreads();
+        if (next.status === "executed") onApplied?.();
+      }}
+    />
   );
-}
-
-type ToolPair = { type: "tool"; call: AgentStep; result: AgentStep | null };
-type Item = { type: "step"; step: AgentStep } | ToolPair;
-
-function groupSteps(steps: AgentStep[]): Item[] {
-  const out: Item[] = [];
-  for (const step of [...steps].sort((a, b) => a.seq - b.seq)) {
-    if (step.kind === "tool_result") {
-      const open = [...out].reverse().find((i): i is ToolPair => i.type === "tool" && i.result === null && i.call.tool === step.tool);
-      if (open) open.result = step;
-      else out.push({ type: "tool", call: { ...step, kind: "tool_call", input: null }, result: step });
-    } else if (step.kind === "tool_call") {
-      out.push({ type: "tool", call: step, result: null });
-    } else {
-      out.push({ type: "step", step });
-    }
-  }
-  return out;
-}
-
-function RunBlock({ run, stream, now }: { run: AgentRunDetail; stream: string | undefined; now: number }) {
-  const chat = run.kind === "chat";
-  return (
-    <section className={agentStyles.run} aria-label={chat ? "对话轮次" : "任务运行"}>
-      {!chat && (
-        <div className={agentStyles.runHeader}>
-          <span className={pageStyles.row}>
-            <Badge size="sm">{lookup(taskKindLabel, run.kind)}</Badge>
-            <Badge size="sm" tone={runStatusTone[run.status]} dot>{runStatusLabel[run.status]}</Badge>
-            <span className={`${pageStyles.muted} ${pageStyles.small}`}>
-              {formatDateTime(run.started_at)} · {formatElapsed(run.started_at, run.finished_at, now)}
-            </span>
-          </span>
-        </div>
-      )}
-      {groupSteps(run.steps).map(item => item.type === "tool"
-        ? <ToolItem key={item.call.seq} call={item.call} result={item.result} />
-        : <StepItem key={item.step.seq} step={item.step} chat={chat} />)}
-      {run.status === "running" && (
-        <div className={agentStyles.assistant}>
-          {stream ? <p className={agentStyles.bubbleText}>{stream}</p> : <p className={`${pageStyles.muted} ${pageStyles.small}`}>代理正在分析…</p>}
-        </div>
-      )}
-      {run.status === "cancelled" && <p className={`${pageStyles.muted} ${pageStyles.small}`}>已停止</p>}
-    </section>
-  );
-}
-
-function StepItem({ step, chat }: { step: AgentStep; chat: boolean }) {
-  if (step.kind === "user") {
-    return <div className={agentStyles.user}><p className={agentStyles.bubbleText}>{step.text}</p></div>;
-  }
-  if (step.kind === "error") {
-    return <Alert tone="danger" title="运行出错">{step.text}</Alert>;
-  }
-  return (
-    <div className={chat ? agentStyles.assistant : agentStyles.note}>
-      <p className={agentStyles.bubbleText}>{step.text}</p>
-    </div>
-  );
-}
-
-function ToolItem({ call, result }: { call: AgentStep; result: AgentStep | null }) {
-  const failed = Boolean(result?.output && typeof result.output === "object" && "error" in (result.output as object));
-  return (
-    <details className={agentStyles.tool}>
-      <summary>
-        <span className={pageStyles.row}>
-          <code className={pageStyles.code}>{call.tool}</code>
-          {result ? <Badge size="sm" tone={failed ? "danger" : "success"}>{failed ? "失败" : "完成"}</Badge> : <Badge size="sm" tone="info">执行中</Badge>}
-        </span>
-      </summary>
-      <div className={pageStyles.stack}>
-        {call.input !== null && call.input !== undefined && <JsonViewer data={call.input} rootName="input" defaultExpandDepth={2} maxHeight={220} label={`${call.tool ?? "工具"} 输入`} />}
-        {result && <JsonViewer data={result.output} rootName="output" defaultExpandDepth={1} maxHeight={260} label={`${call.tool ?? "工具"} 输出`} />}
-      </div>
-    </details>
-  );
-}
-
-function omitKey<T>(record: Record<string, T>, key: string): Record<string, T> {
-  if (!(key in record)) return record;
-  const next = { ...record };
-  delete next[key];
-  return next;
 }

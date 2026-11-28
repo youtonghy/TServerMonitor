@@ -1,10 +1,9 @@
-import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { MessageCircleQuestion, PanelRightOpen, Sparkles, Wrench } from "lucide-react";
 import { Alert } from "@/components/arc/alert/alert";
 import { Badge, type BadgeTone } from "@/components/arc/badge/badge";
 import { Button } from "@/components/arc/button/button";
 import { Drawer, DrawerContent, useDrawerItem } from "@/components/arc/drawer/drawer";
-import { Textarea } from "@/components/arc/textarea/textarea";
 import { Tooltip } from "@/components/arc/tooltip/tooltip";
 import { ApiError, api } from "@/api/client";
 import { useStreamEvent } from "@/api/live";
@@ -15,6 +14,8 @@ import {
   categoryLabel, confidenceLabel, findingSeverityLabel, priorityLabel, runStatusLabel, severityLabel,
 } from "@/lib/labels";
 import { Link } from "@/lib/router";
+import { AgentComposer } from "./agent-chat/agent-composer";
+import { AgentAnswer, ChatSurface } from "./agent-chat/agent-thread";
 import { ChangeRequestCard } from "./change-requests";
 import { QueryView, errorMessage, useNow } from "./panel";
 import styles from "@/pages/pages.module.css";
@@ -182,53 +183,23 @@ function LatestAnswer({ id }: { id: string }) {
         const run = data.runs.at(-1);
         const answer = run?.steps.filter(s => s.kind === "message").at(-1)?.text;
         if (data.queued) return <p className={styles.textSecondary}>排队中，前面的对话完成后自动开始。</p>;
-        if (run?.status === "running") return <p className={styles.textSecondary}>{answer ? <span className={local.answer}>{answer}</span> : "Agent 正在分析…"}</p>;
+        if (run?.status === "running") return answer ? <ChatSurface><AgentAnswer source={answer} /></ChatSurface> : <p className={styles.textSecondary}>Agent 正在分析…</p>;
         if (run?.status === "failed") return <Alert tone="danger" title="分析失败">{run.error ?? "未知错误"}</Alert>;
-        return answer ? <p className={local.answer}>{answer}</p> : <p className={styles.textSecondary}>还没有回答。</p>;
+        return answer ? <ChatSurface><AgentAnswer source={answer} /></ChatSurface> : <p className={styles.textSecondary}>还没有回答。</p>;
       }}
     </QueryView>
   );
 }
 
 function AskBox({ onSend, busy }: { onSend: (text: string) => Promise<void>; busy: boolean }) {
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const submit = async (event?: FormEvent) => {
-    event?.preventDefault();
-    const value = text.trim();
-    if (!value || sending || busy) return;
-    setSending(true);
-    try {
-      await onSend(value);
-      setText("");
-    } catch {
-      // the caller shows the error and keeps the draft
-    } finally {
-      setSending(false);
-    }
-  };
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      void submit();
-    }
-  };
   return (
-    <form className={styles.stack} onSubmit={submit}>
-      <Textarea
-        label="追问"
-        value={text}
-        onChange={e => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-        rows={3}
-        maxLength={8000}
-        placeholder="例如：这条建议具体改哪个文件？会不会影响现有访问？"
-        description="Ctrl/⌘ + Enter 发送。在后台运行，可以关闭抽屉稍后回来看。"
-      />
-      <span className={styles.row}>
-        <Button type="submit" size="sm" loading={sending} disabled={busy || !text.trim()}>发送</Button>
-      </span>
-    </form>
+    <AgentComposer
+      busy={busy}
+      label="追问"
+      placeholder="例如：这条建议具体改哪个文件？会不会影响现有访问？"
+      hint="Enter 发送，Shift + Enter 换行。在后台运行，可以关闭抽屉稍后回来看。"
+      onSend={onSend}
+    />
   );
 }
 
