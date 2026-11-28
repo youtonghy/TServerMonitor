@@ -69,6 +69,22 @@
     [
       "label=\"Band count\"",
       "label=\"色带数量\""
+    ],
+    [
+      "index === null ? \"Latest day\" : \"Selected day\"",
+      "index === null ? \"最新一天\" : \"所选日期\""
+    ],
+    [
+      "className={styles.state}>Latest day</span>",
+      "className={styles.state}>最新一天</span>"
+    ],
+    [
+      "`With one band, each row is a plain area chart up to ${formatStep(extent)} from the ${baselineLabel}.`",
+      "`只有一个色带时，每行就是普通面积图，最多偏离${baselineLabel} ${formatStep(extent)}。`"
+    ],
+    [
+      "`Each row folds into ${bands} bands of ${step}. Stronger color means further from the ${baselineLabel}.`",
+      "`每行折叠成 ${bands} 个色带，每带 ${step}。颜色越深，偏离${baselineLabel}越远。`"
     ]
   ],
   "small-multiples/small-multiples.tsx": [
