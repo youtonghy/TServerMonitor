@@ -9,7 +9,7 @@
 // Steps:
 //   1. `npx shadcn@latest add @uiarc-pro/<name>...` with the token in the environment. The @uiarc-pro registry
 //      in components.json sends it as `Authorization: Bearer ${ARC_PRO_TOKEN}`. Free Arc dependencies land in
-//      the normal free folder (src/components/arc/) and existing free files are left alone.
+//      the normal free folder (src/components/arc/); free files that already exist are restored afterwards.
 //   2. Each Pro item's folder is moved from src/components/arc/<name> (components) or
 //      src/components/arc/blocks/<name> (blocks) to src/components/arc-pro/<name>.
 //   3. Relative imports in the moved files that pointed into the Arc tree (for example "../lib/motion-tokens"
@@ -65,13 +65,26 @@ function readToken() {
   return null;
 }
 
+/** Every file under dir, as absolute paths. */
+function filesUnder(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? filesUnder(full) : [full];
+  });
+}
+
 function install(names, token) {
   const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-  const args = ["-y", "shadcn@latest", "add", ...names.map(name => `@uiarc-pro/${name}`), "-y"];
+  // --overwrite keeps the CLI from asking about each free file a Pro item also ships (a question nobody
+  // answers in CI). The free files already in the tree are the committed ones, so they are put back after.
+  const args = ["-y", "shadcn@latest", "add", ...names.map(name => `@uiarc-pro/${name}`), "-y", "--overwrite"];
+  const kept = filesUnder(freeDir).map(file => [file, readFileSync(file)]);
   console.log(`arc:pro: installing ${names.join(", ")}`);
-  // The CLI asks before overwriting each free file it also wants to write. Answer "no" to all of them:
-  // with an inherited stdin it would wait forever in CI, and the committed free files must stay as they are.
-  const result = spawnSync(npx, args, { cwd: root, stdio: ["pipe", "inherit", "inherit"], input: "n\n".repeat(500), env: { ...process.env, ARC_PRO_TOKEN: token } });
+  const result = spawnSync(npx, args, { cwd: root, stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, ARC_PRO_TOKEN: token } });
+  for (const [file, content] of kept) {
+    if (!existsSync(file) || !readFileSync(file).equals(content)) writeFileSync(file, content);
+  }
   if (result.error) fail(`could not run shadcn: ${result.error.message}`);
   if (result.status !== 0) fail(`shadcn exited with code ${result.status}. Check that ARC_PRO_TOKEN is valid.`);
 }
