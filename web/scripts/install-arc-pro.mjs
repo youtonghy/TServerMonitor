@@ -16,7 +16,9 @@
 //      or "../../segmented-control/segmented-control") are rewritten to "@/components/arc/..." (or
 //      "@/components/arc-pro/..." when the target is another Pro item), so they resolve from the new folder.
 //
-// `--relink-only` skips step 1 and 2 and only rewrites imports in src/components/arc-pro/, which is useful
+//   4. The strings listed in arc-pro.l10n.json are replaced, so the hard-coded English labels read in Chinese.
+//
+// `--relink-only` skips step 1 and 2 and only rewrites imports and strings in src/components/arc-pro/, which is useful
 // when the Pro files were copied in by hand.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
@@ -67,7 +69,9 @@ function install(names, token) {
   const npx = process.platform === "win32" ? "npx.cmd" : "npx";
   const args = ["-y", "shadcn@latest", "add", ...names.map(name => `@uiarc-pro/${name}`), "-y"];
   console.log(`arc:pro: installing ${names.join(", ")}`);
-  const result = spawnSync(npx, args, { cwd: root, stdio: "inherit", env: { ...process.env, ARC_PRO_TOKEN: token } });
+  // The CLI asks before overwriting each free file it also wants to write. Answer "no" to all of them:
+  // with an inherited stdin it would wait forever in CI, and the committed free files must stay as they are.
+  const result = spawnSync(npx, args, { cwd: root, stdio: ["pipe", "inherit", "inherit"], input: "n\n".repeat(500), env: { ...process.env, ARC_PRO_TOKEN: token } });
   if (result.error) fail(`could not run shadcn: ${result.error.message}`);
   if (result.status !== 0) fail(`shadcn exited with code ${result.status}. Check that ARC_PRO_TOKEN is valid.`);
 }
@@ -118,6 +122,43 @@ function relink(names) {
   console.log(`arc:pro: relinked imports in ${changed} file(s)`);
 }
 
+/**
+ * Applies arc-pro.l10n.json: the few English strings the Pro items hard-code, replaced with Chinese.
+ * The file maps "<item>/<file>" to [from, to] pairs. Only short UI strings live there, never Pro source.
+ * A pair that matches nothing means the upstream text changed, so it is reported instead of skipped quietly.
+ */
+function localize() {
+  const file = path.join(root, "arc-pro.l10n.json");
+  if (!existsSync(file)) return;
+  let table;
+  try {
+    table = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    fail(`cannot read ${path.relative(root, file)}: ${error.message}`);
+  }
+  let applied = 0;
+  const missed = [];
+  for (const [target, pairs] of Object.entries(table)) {
+    const full = path.join(proDir, target);
+    if (!existsSync(full)) {
+      missed.push(`${target}: file not found`);
+      continue;
+    }
+    let text = readFileSync(full, "utf8");
+    for (const [from, to] of pairs) {
+      if (text.includes(from)) {
+        text = text.split(from).join(to);
+        applied += 1;
+      } else if (!text.includes(to)) {
+        missed.push(`${target}: ${JSON.stringify(from)}`);
+      }
+    }
+    writeFileSync(full, text);
+  }
+  console.log(`arc:pro: localized ${applied} string(s)`);
+  for (const line of missed) console.warn(`arc:pro: warning: l10n entry matched nothing, update arc-pro.l10n.json (${line})`);
+}
+
 const names = readNames();
 if (!relinkOnly) {
   const token = readToken();
@@ -128,4 +169,5 @@ if (!relinkOnly) {
   relocate(names);
 }
 relink(names);
+localize();
 console.log(`arc:pro: done. Pro components are in ${path.relative(root, proDir)}/ (git-ignored).`);

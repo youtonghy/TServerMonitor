@@ -65,7 +65,7 @@ export function CopyButton({ value, label = "Copy", className, iconOnly = false,
   const { state, copy } = useCopyFeedback(1800);
   const reduced = useReducedMotion() ?? false;
   const [pulse, setPulse] = useState(0);
-  const text = state === "copied" ? "Copied" : state === "error" ? "Failed" : label;
+  const text = state === "copied" ? "已复制" : state === "error" ? "失败" : label;
   async function handleCopy() {
     if (await copy(value)) {
       setPulse(count => count + 1);

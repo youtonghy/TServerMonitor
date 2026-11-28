@@ -1,0 +1,108 @@
+{
+  "ai-chat/chat-parts.tsx": [
+    [
+      "thinking ? \"Thinking\" :",
+      "thinking ? \"思考中\" :"
+    ],
+    [
+      "<TextShimmer>Thinking</TextShimmer>",
+      "<TextShimmer>思考中</TextShimmer>"
+    ],
+    [
+      "<span>Result</span>",
+      "<span>结果</span>"
+    ]
+  ],
+  "ai-chat/chat-markdown.tsx": [
+    [
+      "label=\"Copy\"",
+      "label=\"复制\""
+    ]
+  ],
+  "realtime-stream/realtime-stream.tsx": [
+    [
+      "`Paused, ${queued} new` : \"Paused\" : \"Live\"",
+      "`已暂停，${queued} 条新数据` : \"已暂停\" : \"实时\""
+    ],
+    [
+      "back === 0 ? \"now\" :",
+      "back === 0 ? \"现在\" :"
+    ],
+    [
+      "{held ? \", resume\" : \", pause\"}",
+      "{held ? \"，继续\" : \"，暂停\"}"
+    ]
+  ],
+  "horizon-chart/horizon-chart.tsx": [
+    [
+      "label: \"Name\"",
+      "label: \"名称\""
+    ],
+    [
+      "label: \"Peak\"",
+      "label: \"峰值\""
+    ],
+    [
+      "label: \"Latest\"",
+      "label: \"最新\""
+    ],
+    [
+      ">Sort</span>",
+      ">排序</span>"
+    ],
+    [
+      ">Bands</span>",
+      ">色带</span>"
+    ],
+    [
+      ">Above</span>",
+      ">高于</span>"
+    ],
+    [
+      ">Below</span>",
+      ">低于</span>"
+    ],
+    [
+      "label=\"Sort rows\"",
+      "label=\"行排序\""
+    ],
+    [
+      "label=\"Band count\"",
+      "label=\"色带数量\""
+    ]
+  ],
+  "small-multiples/small-multiples.tsx": [
+    [
+      "label: \"Latest\"",
+      "label: \"最新\""
+    ],
+    [
+      "label: \"Growth\"",
+      "label: \"增长\""
+    ],
+    [
+      "label: \"Name\"",
+      "label: \"名称\""
+    ],
+    [
+      "label: \"Independent\"",
+      "label: \"独立刻度\""
+    ],
+    [
+      "label: \"Shared\"",
+      "label: \"统一刻度\""
+    ],
+    [
+      "label=\"Sort panels by\"",
+      "label=\"面板排序\""
+    ],
+    [
+      "label=\"Dim flat trends\"",
+      "label=\"淡化平稳趋势\""
+    ],
+    [
+      "className={styles.totalLabel}>Total</span>",
+      "className={styles.totalLabel}>合计</span>"
+    ]
+  ]
+}
