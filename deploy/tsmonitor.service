@@ -4,7 +4,8 @@
 #   sudo usermod -aG adm tsmonitor              # read /var/log/* (Debian/Ubuntu; use the log files' group elsewhere)
 #   sudo install -m 0755 tsmonitor /usr/local/bin/tsmonitor
 #   sudo install -d -m 0750 /etc/tsmonitor && sudo install -m 0640 config.example.toml /etc/tsmonitor/config.toml
-#   sudo install -m 0600 /dev/null /etc/tsmonitor/env   # then put secrets in it, e.g. TSM_LLM_API_KEY=...
+#   sudo chown -R root:tsmonitor /etc/tsmonitor         # the daemon runs as tsmonitor and must read the config/env
+#   sudo install -m 0600 -o root -g tsmonitor /dev/null /etc/tsmonitor/env   # then put secrets in it, e.g. TSM_LLM_API_KEY=...
 #   sudo cp tsmonitor.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now tsmonitor
 #   sudo cat /var/lib/tsmonitor/setup-code    # one-time code for the setup wizard on first visit
 #
